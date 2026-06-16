@@ -1,0 +1,712 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医学影像诊断学题库 - 在线答题系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        .header {
+            text-align: center; padding: 30px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 20px;
+        }
+        .header h1 { font-size: 28px; color: #fff; margin-bottom: 8px; }
+        .header p { color: #94a3b8; font-size: 14px; }
+        .header-icon { font-size: 48px; margin-bottom: 10px; display: block; }
+        .stats-bar {
+            display: flex; justify-content: space-around;
+            background: rgba(255,255,255,0.04);
+            border-radius: 16px; padding: 16px; margin-bottom: 20px;
+            backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.06);
+        }
+        .stat-item { text-align: center; }
+        .stat-value { font-size: 24px; font-weight: 700; color: #38bdf8; }
+        .stat-label { font-size: 12px; color: #64748b; margin-top: 4px; }
+        .mode-selector {
+            display: flex; gap: 10px; margin-bottom: 20px;
+            justify-content: center; flex-wrap: wrap;
+        }
+        .mode-btn {
+            padding: 10px 24px; border-radius: 25px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.04); color: #94a3b8;
+            cursor: pointer; transition: all 0.3s ease;
+            font-size: 14px; font-weight: 500;
+        }
+        .mode-btn:hover { background: rgba(255,255,255,0.08); transform: translateY(-2px); }
+        .mode-btn.active {
+            background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+            color: #fff; border-color: transparent;
+            box-shadow: 0 4px 15px rgba(14,165,233,0.3);
+        }
+        .filter-tags {
+            display: flex; gap: 8px; margin-bottom: 16px;
+            flex-wrap: wrap; justify-content: center;
+        }
+        .filter-tag {
+            padding: 6px 16px; border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.04); color: #64748b;
+            font-size: 13px; cursor: pointer; transition: all 0.3s ease;
+        }
+        .filter-tag:hover { background: rgba(255,255,255,0.08); color: #94a3b8; }
+        .filter-tag.active {
+            background: rgba(14,165,233,0.15); color: #38bdf8;
+            border-color: rgba(14,165,233,0.25);
+        }
+        .jump-input {
+            display: flex; gap: 8px; align-items: center;
+            justify-content: center; margin-bottom: 16px;
+        }
+        .jump-input input {
+            width: 80px; padding: 8px 12px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.04); color: #fff;
+            text-align: center; font-size: 14px;
+        }
+        .jump-input input:focus { outline: none; border-color: #0ea5e9; }
+        .jump-input button {
+            padding: 8px 16px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.06); color: #94a3b8;
+            cursor: pointer; font-size: 13px;
+        }
+        .jump-input button:hover { background: rgba(255,255,255,0.1); }
+        .progress-container { margin-bottom: 20px; }
+        .progress-bar {
+            height: 6px; background: rgba(255,255,255,0.06);
+            border-radius: 3px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; background: linear-gradient(90deg, #0ea5e9, #06b6d4);
+            border-radius: 3px; transition: width 0.5s ease;
+        }
+        .progress-text { text-align: center; font-size: 12px; color: #64748b; margin-top: 8px; }
+        .question-card {
+            background: rgba(255,255,255,0.04);
+            border-radius: 20px; padding: 28px; margin-bottom: 16px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.06);
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .question-header {
+            display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px;
+        }
+        .question-number {
+            background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+            color: #fff; width: 36px; height: 36px;
+            border-radius: 50%; display: flex;
+            align-items: center; justify-content: center;
+            font-weight: 700; font-size: 14px; flex-shrink: 0;
+        }
+        .question-text { font-size: 16px; line-height: 1.7; color: #e2e8f0; padding-top: 6px; }
+        .options { display: flex; flex-direction: column; gap: 10px; margin-left: 48px; }
+        .option {
+            padding: 14px 18px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.02);
+            cursor: pointer; transition: all 0.25s ease;
+            display: flex; align-items: center; gap: 12px; font-size: 15px;
+        }
+        .option:hover:not(.disabled) {
+            background: rgba(255,255,255,0.06);
+            border-color: rgba(14,165,233,0.25); transform: translateX(4px);
+        }
+        .option-letter {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: rgba(255,255,255,0.08);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 14px; color: #94a3b8; flex-shrink: 0;
+        }
+        .option-text { color: #cbd5e1; line-height: 1.5; }
+        .option.selected { border-color: #0ea5e9; background: rgba(14,165,233,0.1); }
+        .option.selected .option-letter { background: #0ea5e9; color: #fff; }
+        .option.correct { border-color: #10b981; background: rgba(16,185,129,0.12); }
+        .option.correct .option-letter { background: #10b981; color: #fff; }
+        .option.wrong { border-color: #ef4444; background: rgba(239,68,68,0.12); }
+        .option.wrong .option-letter { background: #ef4444; color: #fff; }
+        .option.disabled { cursor: default; opacity: 0.7; }
+        .option.disabled:hover { transform: none; }
+        .answer-feedback {
+            margin-top: 16px; margin-left: 48px; padding: 14px 18px;
+            border-radius: 12px; display: none; animation: slideDown 0.3s ease;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .answer-feedback.show { display: block; }
+        .answer-feedback.correct {
+            background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2);
+        }
+        .answer-feedback.wrong {
+            background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);
+        }
+        .feedback-icon { font-size: 20px; margin-right: 8px; }
+        .feedback-text { font-size: 14px; color: #e2e8f0; }
+        .correct-answer { color: #10b981; font-weight: 600; }
+        .controls {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-top: 24px; padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .nav-btn {
+            padding: 12px 28px; border-radius: 25px; border: none;
+            cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.3s ease;
+        }
+        .nav-btn-primary {
+            background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+            color: #fff; box-shadow: 0 4px 15px rgba(14,165,233,0.3);
+        }
+        .nav-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(14,165,233,0.4); }
+        .nav-btn-secondary {
+            background: rgba(255,255,255,0.06); color: #94a3b8;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+        .nav-btn-secondary:hover { background: rgba(255,255,255,0.1); }
+        .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+        .page-indicator { font-size: 14px; color: #64748b; }
+        .page-indicator span { color: #38bdf8; font-weight: 600; }
+        .quiz-section { display: none; }
+        .quiz-section.active { display: block; }
+        .results-screen {
+            text-align: center; padding: 40px 20px; display: none;
+        }
+        .results-screen.show { display: block; animation: fadeIn 0.5s ease; }
+        .result-icon { font-size: 80px; margin-bottom: 20px; }
+        .result-title { font-size: 28px; color: #fff; margin-bottom: 16px; }
+        .result-score {
+            font-size: 64px; font-weight: 700;
+            background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .result-detail { color: #64748b; font-size: 16px; margin-bottom: 32px; }
+        .result-stats {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 16px; max-width: 400px; margin: 0 auto 32px;
+        }
+        .result-stat {
+            background: rgba(255,255,255,0.04); border-radius: 16px;
+            padding: 20px; border: 1px solid rgba(255,255,255,0.06);
+        }
+        .result-stat-value { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+        .result-stat-value.correct { color: #10b981; }
+        .result-stat-value.wrong { color: #ef4444; }
+        .result-stat-value.unanswered { color: #f59e0b; }
+        .result-stat-label { font-size: 12px; color: #64748b; }
+        .restart-btn {
+            padding: 14px 48px; border-radius: 30px; border: none;
+            background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+            color: #fff; font-size: 16px; font-weight: 600;
+            cursor: pointer; transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(14,165,233,0.3);
+        }
+        .restart-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(14,165,233,0.4); }
+        .question-list { display: none; }
+        .question-list.show { display: block; }
+        .list-item {
+            padding: 12px 16px; border-radius: 12px;
+            background: rgba(255,255,255,0.04); margin-bottom: 8px;
+            display: flex; align-items: center; gap: 12px;
+            cursor: pointer; transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+        .list-item:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.08); }
+        .list-status {
+            width: 28px; height: 28px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; flex-shrink: 0;
+        }
+        .list-status.correct { background: rgba(16,185,129,0.15); color: #10b981; }
+        .list-status.wrong { background: rgba(239,68,68,0.15); color: #ef4444; }
+        .list-status.unanswered { background: rgba(245,158,11,0.15); color: #f59e0b; }
+        .list-number { font-weight: 600; color: #cbd5e1; min-width: 40px; }
+        .list-text {
+            color: #64748b; font-size: 14px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+        }
+        .toast {
+            position: fixed; bottom: 30px; left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(15,23,42,0.95); color: #fff;
+            padding: 12px 24px; border-radius: 25px; font-size: 14px;
+            opacity: 0; transition: all 0.4s ease; z-index: 1000;
+            border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(10px);
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .star-mark { margin-left: auto; color: #475569; font-size: 16px; cursor: pointer; }
+        .star-mark.active { color: #fbbf24; text-shadow: 0 0 8px rgba(251,191,36,0.4); }
+        @media (max-width: 600px) {
+            .container { padding: 12px; }
+            .header h1 { font-size: 22px; }
+            .question-card { padding: 18px; }
+            .options { margin-left: 0; }
+            .answer-feedback { margin-left: 0; }
+            .controls { flex-direction: column; gap: 12px; }
+            .result-stats { grid-template-columns: 1fr; }
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <span class="header-icon">🩻</span>
+            <h1>医学影像诊断学题库</h1>
+            <p>在线答题系统 · 145道精选选择题</p>
+        </div>
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-item"><div class="stat-value" id="statCorrect">0</div><div class="stat-label">正确</div></div>
+            <div class="stat-item"><div class="stat-value" id="statWrong">0</div><div class="stat-label">错误</div></div>
+            <div class="stat-item"><div class="stat-value" id="statRemaining">145</div><div class="stat-label">剩余</div></div>
+            <div class="stat-item"><div class="stat-value" id="statAccuracy">0%</div><div class="stat-label">正确率</div></div>
+        </div>
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+            <div class="progress-text" id="progressText">0 / 145 题</div>
+        </div>
+        <div class="mode-selector" id="modeSelector">
+            <button class="mode-btn active" data-mode="all" onclick="setMode('all')">全部题目</button>
+            <button class="mode-btn" data-mode="wrong" onclick="setMode('wrong')">错题重做</button>
+            <button class="mode-btn" data-mode="starred" onclick="setMode('starred')">收藏题目</button>
+            <button class="mode-btn" data-mode="random" onclick="setMode('random')">随机顺序</button>
+        </div>
+        <div class="filter-tags" id="filterTags">
+            <span class="filter-tag active" data-range="all" onclick="setRange('all')">全部</span>
+            <span class="filter-tag" data-range="1-30" onclick="setRange('1-30')">1-30</span>
+            <span class="filter-tag" data-range="31-60" onclick="setRange('31-60')">31-60</span>
+            <span class="filter-tag" data-range="61-90" onclick="setRange('61-90')">61-90</span>
+            <span class="filter-tag" data-range="91-120" onclick="setRange('91-120')">91-120</span>
+            <span class="filter-tag" data-range="121-145" onclick="setRange('121-145')">121-145</span>
+        </div>
+        <div class="jump-input" id="jumpInput">
+            <span style="color:#64748b;font-size:13px;">跳转到第</span>
+            <input type="number" id="jumpNumber" min="1" max="145" placeholder="1-145">
+            <span style="color:#64748b;font-size:13px;">题</span>
+            <button onclick="jumpToQuestion()">跳转</button>
+        </div>
+        <div class="quiz-section active" id="quizSection">
+            <div id="questionContainer"></div>
+            <div class="controls" id="controls">
+                <button class="nav-btn nav-btn-secondary" id="prevBtn" onclick="prevQuestion()">← 上一题</button>
+                <div class="page-indicator" id="pageIndicator">第 <span>1</span> / 145 题</div>
+                <button class="nav-btn nav-btn-primary" id="nextBtn" onclick="nextQuestion()">下一题 →</button>
+            </div>
+        </div>
+        <div class="question-list" id="questionList">
+            <div id="listContainer"></div>
+            <div class="controls" style="justify-content:center;margin-top:20px;">
+                <button class="nav-btn nav-btn-primary" onclick="backToQuiz()">返回答题</button>
+            </div>
+        </div>
+        <div class="results-screen" id="resultsScreen">
+            <div class="result-icon" id="resultIcon">🎉</div>
+            <div class="result-title" id="resultTitle">答题完成！</div>
+            <div class="result-score" id="resultScore">0</div>
+            <div class="result-detail" id="resultDetail">您答对了 0 题，答错了 0 题</div>
+            <div class="result-stats">
+                <div class="result-stat"><div class="result-stat-value correct" id="resultCorrect">0</div><div class="result-stat-label">正确</div></div>
+                <div class="result-stat"><div class="result-stat-value wrong" id="resultWrong">0</div><div class="result-stat-label">错误</div></div>
+                <div class="result-stat"><div class="result-stat-value unanswered" id="resultUnanswered">0</div><div class="result-stat-label">未答</div></div>
+            </div>
+            <button class="restart-btn" onclick="restartQuiz()">重新开始</button>
+            <button class="nav-btn nav-btn-secondary" style="margin-top:12px;" onclick="showReview()">查看错题</button>
+        </div>
+        <div class="toast" id="toast"></div>
+    </div>
+<script>
+// Quiz Data
+const quizData = [{"id": 1, "question": "影像诊断必须遵循一定的基本原则，关于这一原则描述不正确的是（）", "options": [{"letter": "A", "text": "熟悉正常影像表现及变异"}, {"letter": "B", "text": "辨认异常影像表现"}, {"letter": "C", "text": "诊断结论不需要结合临床信息"}, {"letter": "D", "text": "分析和归纳异常影像表现"}, {"letter": "E", "text": "结合临床资料进行综合诊断"}], "answer": "C"}, {"id": 2, "question": "关于影像诊断步骤描述，不正确的是（）", "options": [{"letter": "A", "text": "按照一定的顺序系统、全面、有序地对图像进行观察分析"}, {"letter": "B", "text": "阅读申请单明确患者检查信息、检查目的及要求"}, {"letter": "C", "text": "检查影像学图像质量是否符合诊断要求"}, {"letter": "D", "text": "认真分析图像显示的异常表现"}, {"letter": "E", "text": "结合临床资料作出肯定性影像诊断"}], "answer": "E"}, {"id": 3, "question": "下列关于影像诊断的描述，正确的是（）", "options": [{"letter": "A", "text": "肯定性诊断：CT显示的阑尾增粗，周围脂肪间隙模糊，诊断阑尾炎"}, {"letter": "B", "text": "否定性诊断：临床怀疑肺炎，影像检查确诊肺炎"}, {"letter": "C", "text": "可能性诊断：CT检查显示胆囊内高密度影，诊断胆囊结石"}, {"letter": "D", "text": "否定性诊断：X线显示输尿管走行区高密度影，诊断输尿管结石"}, {"letter": "E", "text": "肯定性诊断：右肺上叶类圆形结节，考虑结核球可能"}], "answer": "A"}, {"id": 4, "question": "下列各方面内容不属于异常表现观察分析的是（）", "options": [{"letter": "A", "text": "病变的位置、分布与数目"}, {"letter": "B", "text": "病变的大小、形状"}, {"letter": "C", "text": "病变的可能性诊断"}, {"letter": "D", "text": "邻近器官及功能性改变"}, {"letter": "E", "text": "病变密度、信号改变"}], "answer": "C"}, {"id": 5, "question": "MRI检查的临床应用包括（）", "options": [{"letter": "A", "text": "中枢神经系统、头颈部、乳腺、纵隔"}, {"letter": "B", "text": "脑内微小转移瘤、骨挫伤"}, {"letter": "C", "text": "关节软骨退变、韧带损伤"}, {"letter": "D", "text": "脑脓肿和脑转移瘤鉴别"}, {"letter": "E", "text": "以上均正确"}], "answer": "E"}, {"id": 6, "question": "下列不属于基底节结构的是（）", "options": [{"letter": "A", "text": "尾状核"}, {"letter": "B", "text": "豆状核"}, {"letter": "C", "text": "屏状核"}, {"letter": "D", "text": "松果体"}, {"letter": "E", "text": "苍白球"}], "answer": "D"}, {"id": 7, "question": "下列病变T1WI上表现为高信号的是（）", "options": [{"letter": "A", "text": "脑水肿"}, {"letter": "B", "text": "亚急性血肿"}, {"letter": "C", "text": "缺血性脑梗死"}, {"letter": "D", "text": "蛛网膜囊肿"}, {"letter": "E", "text": "松果体钙化"}], "answer": "B"}, {"id": 8, "question": "硬膜下血肿，血液积聚的部位是（）", "options": [{"letter": "A", "text": "硬脑膜与蛛网膜之间"}, {"letter": "B", "text": "颅骨与硬脑膜之间"}, {"letter": "C", "text": "蛛网膜与软脑膜之间"}, {"letter": "D", "text": "软脑膜与脑实质之间"}, {"letter": "E", "text": "脑实质内"}], "answer": "A"}, {"id": 9, "question": "颅内最常见的钙化肿瘤是（）", "options": [{"letter": "A", "text": "髓母细胞瘤"}, {"letter": "B", "text": "星形细胞瘤"}, {"letter": "C", "text": "脑膜瘤"}, {"letter": "D", "text": "少突胶质细胞肿瘤"}, {"letter": "E", "text": "室管膜瘤"}], "answer": "D"}, {"id": 10, "question": "下列选项中，脑膜瘤的典型CT 表现是（）", "options": [{"letter": "A", "text": "钙化、囊变坏死"}, {"letter": "B", "text": "骨质破坏"}, {"letter": "C", "text": "明显瘤周水肿"}, {"letter": "D", "text": "占位效应明显"}, {"letter": "E", "text": "多为等密度，明显均匀增强"}], "answer": "E"}, {"id": 11, "question": "急性硬膜下血肿的典型CT表现是（）", "options": [{"letter": "A", "text": "颅板下方梭形或双凸透镜形高密度影，范围广泛"}, {"letter": "B", "text": "颅板下方梭形或双凸透镜形高密度影，范围局限"}, {"letter": "C", "text": "颅板下方新月形或弧形高密度影，范围广泛"}, {"letter": "D", "text": "颅板下方新月形或弧形高密度影，范围局限"}, {"letter": "E", "text": "颅板下方新月形或弧形等密度影，范围广泛"}], "answer": "C"}, {"id": 12, "question": "胼胝体发育异常，不具有的表现是（）", "options": [{"letter": "A", "text": "三脑室扩大、拉长"}, {"letter": "B", "text": "三脑室位置上移"}, {"letter": "C", "text": "双侧侧脑室间距缩小"}, {"letter": "D", "text": "侧脑室枕角不对称性扩大"}, {"letter": "E", "text": "冠状位侧脑室前角呈\"八\"字样分开"}], "answer": "C"}, {"id": 13, "question": "诊断AVM的金标准是（）", "options": [{"letter": "A", "text": "CT平扫"}, {"letter": "B", "text": "DSA"}, {"letter": "C", "text": "DWI"}, {"letter": "D", "text": "MRI平扫"}, {"letter": "E", "text": "CT增强"}], "answer": "B"}, {"id": 14, "question": "腔隙性脑梗死最常见的好发部位为（）", "options": [{"letter": "A", "text": "基底节区"}, {"letter": "B", "text": "丘脑"}, {"letter": "C", "text": "小脑半球"}, {"letter": "D", "text": "小脑蚓部"}, {"letter": "E", "text": "脑干"}], "answer": "A"}, {"id": 15, "question": "发病24小时之内的脑梗死，最有价值的检查技术是（）", "options": [{"letter": "A", "text": "MRI"}, {"letter": "B", "text": "CT平扫"}, {"letter": "C", "text": "X 线"}, {"letter": "D", "text": "CT增强"}, {"letter": "E", "text": "DSA"}], "answer": "A"}, {"id": 16, "question": "关于脑梗死，下列观点不正确的是（）", "options": [{"letter": "A", "text": "发病24小时内CT 可正常"}, {"letter": "B", "text": "发病24小时内MR 可有阳性表现"}, {"letter": "C", "text": "发病24小时内强化最明显"}, {"letter": "D", "text": "发病24小时后，可出现边缘模糊低密度影"}, {"letter": "E", "text": "对于小脑、脑干小病变，MRI 优于CT"}], "answer": "C"}, {"id": 17, "question": "急性脑出血的CT 表现是（）", "options": [{"letter": "A", "text": "边界清楚、密度均匀的高密度灶"}, {"letter": "B", "text": "高密度病变呈向心性缩小"}, {"letter": "C", "text": "等密度病变，边缘低密度带"}, {"letter": "D", "text": "低密度病变，其内有极低密度囊腔"}, {"letter": "E", "text": "高密度病变，其中心有低密度囊腔"}], "answer": "A"}, {"id": 18, "question": "脑梗死的分布是按照（）", "options": [{"letter": "A", "text": "脑实质"}, {"letter": "B", "text": "脑白质"}, {"letter": "C", "text": "脑叶"}, {"letter": "D", "text": "脑沟"}, {"letter": "E", "text": "脑血管分布区"}], "answer": "E"}, {"id": 19, "question": "鼻窦骨质破坏见于（）", "options": [{"letter": "A", "text": "化脓性鼻窦炎"}, {"letter": "B", "text": "真菌性鼻窦炎"}, {"letter": "C", "text": "恶性肿瘤"}, {"letter": "D", "text": "纤维血管瘤"}, {"letter": "E", "text": "良性肿瘤"}], "answer": "C"}, {"id": 20, "question": "正常腮腺在CT 上的密度为（）", "options": [{"letter": "A", "text": "低密度"}, {"letter": "B", "text": "等密度"}, {"letter": "C", "text": "高密度"}, {"letter": "D", "text": "混杂密度"}, {"letter": "E", "text": "中高密度"}], "answer": "A"}, {"id": 21, "question": "咽部最常见的恶性肿瘤为（）", "options": [{"letter": "A", "text": "下咽癌"}, {"letter": "B", "text": "鼻咽癌"}, {"letter": "C", "text": "鼻咽纤维血管瘤"}, {"letter": "D", "text": "淋巴瘤"}, {"letter": "E", "text": "颅咽管瘤"}], "answer": "B"}, {"id": 22, "question": "鼻咽癌的好发部位是（）", "options": [{"letter": "A", "text": "咽隐窝和顶壁"}, {"letter": "B", "text": "咽后间隙"}, {"letter": "C", "text": "侧壁"}, {"letter": "D", "text": "后壁"}, {"letter": "E", "text": "咽旁间隙"}], "answer": "A"}, {"id": 23, "question": "下列关于鼻咽纤维血管瘤的说法错误的是（）", "options": [{"letter": "A", "text": "瘤内含有丰富的血管组织，容易出血"}, {"letter": "B", "text": "多起源于鼻咽顶部枕骨结节及蝶骨翼突内板的骨膜部"}, {"letter": "C", "text": "肿瘤可压迫邻近骨质"}, {"letter": "D", "text": "属于恶性肿瘤，具有侵袭性，范围广泛"}, {"letter": "E", "text": "术后易复发"}], "answer": "D"}, {"id": 24, "question": "关于颈动脉体瘤影像学表现的说法错误的是（）", "options": [{"letter": "A", "text": "颈总动脉分叉处软组织肿块"}, {"letter": "B", "text": "增强扫描强化明显"}, {"letter": "C", "text": "DSA颈动脉造影见颈总动脉分叉颈内、外动脉间距增大，呈\"高脚杯\"样"}, {"letter": "D", "text": "MR检查可见多发迂曲扩张流空血管"}, {"letter": "E", "text": "肿瘤常常发生坏死"}], "answer": "E"}, {"id": 25, "question": "观察颈部淋巴结情况，最佳CT 检查为（）", "options": [{"letter": "A", "text": "颈部CT平扫"}, {"letter": "B", "text": "颈部CT增强"}, {"letter": "C", "text": "颈部CT平扫、增强"}, {"letter": "D", "text": "A、B、C均正确"}, {"letter": "E", "text": "A、B 、C均不正确"}], "answer": "C"}, {"id": 26, "question": "鼻咽部纤维血管瘤与鼻咽癌的主要鉴别点是（）", "options": [{"letter": "A", "text": "前者病变局限，后者广泛"}, {"letter": "B", "text": "前者界限清楚，后者界限不清"}, {"letter": "C", "text": "前者无骨质破坏，后者可有明显骨质破坏"}, {"letter": "D", "text": "前者不向颅内侵犯，后者可有颅内侵犯"}, {"letter": "E", "text": "前者明显强化且延迟强化，后者轻度强化且早期强化"}], "answer": "E"}, {"id": 27, "question": "常用于呼吸系统疾病初查的是（）", "options": [{"letter": "A", "text": "CT扫描"}, {"letter": "B", "text": "MRI"}, {"letter": "C", "text": "胸部X线片"}, {"letter": "D", "text": "核素扫描"}, {"letter": "E", "text": "肺血管造影"}], "answer": "C"}, {"id": 28, "question": "呼吸系统疾病最常用且有价值的影像检查方法是（）", "options": [{"letter": "A", "text": "胸部 CT"}, {"letter": "B", "text": "X 线胸片"}, {"letter": "C", "text": "MRI"}, {"letter": "D", "text": "超声"}, {"letter": "E", "text": "常规断层"}], "answer": "A"}, {"id": 29, "question": "诊断支气管扩张的最佳检查方法是（）", "options": [{"letter": "A", "text": "X线"}, {"letter": "B", "text": "普通CT"}, {"letter": "C", "text": "HRCT"}, {"letter": "D", "text": "MRI"}, {"letter": "E", "text": "DSA"}], "answer": "C"}, {"id": 30, "question": "厚壁空洞壁厚度为（）", "options": [{"letter": "A", "text": "≥3mm"}, {"letter": "B", "text": "≥5mm"}, {"letter": "C", "text": "≥8mm"}, {"letter": "D", "text": "≥10mm"}, {"letter": "E", "text": "≥15mm"}], "answer": "A"}, {"id": 31, "question": "空气半月征多见于（）", "options": [{"letter": "A", "text": "肺结核"}, {"letter": "B", "text": "周围型肺癌"}, {"letter": "C", "text": "肺脓肿"}, {"letter": "D", "text": "曲霉菌球"}, {"letter": "E", "text": "隐球菌病"}], "answer": "D"}, {"id": 32, "question": "\"爆米花\"状钙化常见于（）", "options": [{"letter": "A", "text": "肺结核"}, {"letter": "B", "text": "周围型肺癌"}, {"letter": "C", "text": "错构瘤"}, {"letter": "D", "text": "曲霉菌球"}, {"letter": "E", "text": "隐球菌病"}], "answer": "C"}, {"id": 33, "question": "神经源性肿瘤好发于（）", "options": [{"letter": "A", "text": "前纵隔"}, {"letter": "B", "text": "中纵隔"}, {"letter": "C", "text": "后纵隔"}, {"letter": "D", "text": "纵隔"}, {"letter": "E", "text": "纵隔旁"}], "answer": "C"}, {"id": 34, "question": "以下病变不是纵隔常见肿瘤的是（）", "options": [{"letter": "A", "text": "脂肪肉瘤"}, {"letter": "B", "text": "胸腺瘤"}, {"letter": "C", "text": "畸胎瘤"}, {"letter": "D", "text": "神经源性肿瘤"}, {"letter": "E", "text": "淋巴瘤"}], "answer": "A"}, {"id": 35, "question": "下面关于右前斜位的表述正确的是（）", "options": [{"letter": "A", "text": "被检查者自后前位向左旋转45°~60°,X 线自被检查者背侧摄入"}, {"letter": "B", "text": "被检查者自后前位向左旋转45°~60°,X 线自被检查者前面摄入"}, {"letter": "C", "text": "被检查者自后前位向左旋转30°~45°,X 线自被检查者前面摄入"}, {"letter": "D", "text": "被检查者自后前位向左旋转30°~45°,X 线自被检查者背侧摄入"}, {"letter": "E", "text": "以上均正确"}], "answer": "A"}, {"id": 36, "question": "关于心脏MRI 检查错误的是（）", "options": [{"letter": "A", "text": "心脏MRI 检查主要优点有软组织对比优良，实时动态成像，无辐射"}, {"letter": "B", "text": "无碘剂不良反应，可以反映解剖及形态学改变"}, {"letter": "C", "text": "可以评价血流、心脏功能、心肌灌注及心肌活性"}, {"letter": "D", "text": "心脏MRI 检查不需要心电门控和呼吸门控"}, {"letter": "E", "text": "以上均正确"}], "answer": "D"}, {"id": 37, "question": "出现双房影的房室增大是（）", "options": [{"letter": "A", "text": "右心房"}, {"letter": "B", "text": "左心房"}, {"letter": "C", "text": "右心室"}, {"letter": "D", "text": "左心室"}, {"letter": "E", "text": "左、右心房均增大"}], "answer": "B"}, {"id": 38, "question": "间质性肺水肿重要的X 线征象之一是间隔线，可分为（）", "options": [{"letter": "A", "text": "KerleyA线"}, {"letter": "B", "text": "KerleyW线"}, {"letter": "C", "text": "KerleyB线"}, {"letter": "D", "text": "KerleyC线"}, {"letter": "E", "text": "A 、C 、D都有"}], "answer": "E"}, {"id": 39, "question": "肺泡性肺水肿的典型X 线征象是（）", "options": [{"letter": "A", "text": "间隔线"}, {"letter": "B", "text": "腺泡小结节影"}, {"letter": "C", "text": "蝶翼征"}, {"letter": "D", "text": "以上均有"}], "answer": "C"}, {"id": 40, "question": "房间隔缺损最重要的X 线表现是（）", "options": [{"letter": "A", "text": "右心室增大"}, {"letter": "B", "text": "右心房增大"}, {"letter": "C", "text": "左心室增大"}, {"letter": "D", "text": "左心房增大"}, {"letter": "E", "text": "主动脉缩小"}], "answer": "B"}, {"id": 41, "question": "自幼出现胸骨左缘第二肋间二级收缩期喷射性杂音、第二心音固定分裂、无发绀", "options": [{"letter": "A", "text": "肺血多，肺动脉段突出，右心房、室增大"}, {"letter": "B", "text": "肺血少，肺动脉段突出，右心房、室增大"}, {"letter": "C", "text": "肺血多，肺动脉段突出，左、右心室增大"}, {"letter": "D", "text": "肺血多，主动脉结突出，左、右心室增大"}, {"letter": "E", "text": "肺血少，肺动脉段凹陷，右心室增大"}], "answer": "A"}, {"id": 42, "question": "下列关于室间隔缺损的描述不正确的是（）", "options": [{"letter": "A", "text": "小的室间隔缺损心肺可在正常范围"}, {"letter": "B", "text": "艾森门格综合征后心脏都明显增大"}, {"letter": "C", "text": "中孔室缺有肺血增多，左、右心室增大，以左心室增大为主"}, {"letter": "D", "text": "大孔型的室间隔缺损右心室比左心室大"}, {"letter": "E", "text": "艾森门格综合征发生概率比房缺要高"}], "answer": "B"}, {"id": 43, "question": "肺源性心脏病的主要X 线表现是（）", "options": [{"letter": "A", "text": "左心房、右心室增大"}, {"letter": "B", "text": "右心室增大"}, {"letter": "C", "text": "全心增大"}, {"letter": "D", "text": "右心房、左心室增大"}, {"letter": "E", "text": "左心室增大"}], "answer": "B"}, {"id": 44, "question": "冠状动脉钙化对冠状动脉CTA 评价冠状动脉病变的影响是（）", "options": [{"letter": "A", "text": "存在冠状动脉钙化时往往高估冠状动脉狭窄程度"}, {"letter": "B", "text": "存在冠状动脉钙化时往往低估冠状动脉狭窄程度"}, {"letter": "C", "text": "存在冠状动脉钙化时对判断冠状动脉狭窄程度无影响"}, {"letter": "D", "text": "冠状动脉钙化积分高冠心病的阳性预计值高"}, {"letter": "E", "text": "以上均不对"}], "answer": "A"}, {"id": 45, "question": "风湿性心脏病最易侵犯的瓣膜是（）", "options": [{"letter": "A", "text": "主动脉瓣"}, {"letter": "B", "text": "肺动脉瓣"}, {"letter": "C", "text": "二尖瓣"}, {"letter": "D", "text": "三尖瓣"}, {"letter": "E", "text": "二尖瓣和主动脉瓣"}], "answer": "C"}, {"id": 46, "question": "扩张型心肌病最常累及（）", "options": [{"letter": "A", "text": "左心室"}, {"letter": "B", "text": "左心房"}, {"letter": "C", "text": "右心室"}, {"letter": "D", "text": "右心房"}, {"letter": "E", "text": "房室瓣环"}], "answer": "A"}, {"id": 47, "question": "风湿性心脏病二尖瓣狭窄时心脏呈（）", "options": [{"letter": "A", "text": "靴形心"}, {"letter": "B", "text": "主动脉型心"}, {"letter": "C", "text": "梨形心"}, {"letter": "D", "text": "横位心"}, {"letter": "E", "text": "滴状心"}], "answer": "C"}, {"id": 48, "question": "风湿性心脏病二尖瓣狭窄首先增大的房室是（）", "options": [{"letter": "A", "text": "右心房、左心房"}, {"letter": "B", "text": "右心室、左心室"}, {"letter": "C", "text": "左心房、左心室"}, {"letter": "D", "text": "左心房、右心室"}, {"letter": "E", "text": "右心房、右心室"}], "answer": "D"}, {"id": 49, "question": "目前冠状动脉硬化性心脏病诊断的金标准是（）", "options": [{"letter": "A", "text": "MRI 检查"}, {"letter": "B", "text": "CT 扫描检查"}, {"letter": "C", "text": "冠状动脉造影"}, {"letter": "D", "text": "ECT 检查"}, {"letter": "E", "text": "冠状动脉CTA"}], "answer": "C"}, {"id": 50, "question": "肺淤血、左心房增大见于（）", "options": [{"letter": "A", "text": "高血压性心脏病"}, {"letter": "B", "text": "房间隔缺损"}, {"letter": "C", "text": "风湿性心脏病二尖瓣狭窄"}, {"letter": "D", "text": "法洛四联症"}, {"letter": "E", "text": "肺源性心脏病"}], "answer": "C"}, {"id": 51, "question": "左心房向左增大的主要X 线征象是（）", "options": [{"letter": "A", "text": "心脏呈靴形"}, {"letter": "B", "text": "心左缘出现四弧度"}, {"letter": "C", "text": "心右缘有双心房影"}, {"letter": "D", "text": "支气管分叉角度增大"}, {"letter": "E", "text": "右前斜位见食管受压，出现弧形压迹"}], "answer": "B"}, {"id": 52, "question": "胸部X 线片上Kerley B线是指（）", "options": [{"letter": "A", "text": "宽0.5～1mm, 多见于上叶的条状影"}, {"letter": "B", "text": "宽约1mm, 位于肋膈角上方水平行走条状影"}, {"letter": "C", "text": "肺野内细而短的网状影"}, {"letter": "D", "text": "宽约0.5～1mm, 中肺野横行条状"}, {"letter": "E", "text": "以上都不是"}], "answer": "B"}, {"id": 53, "question": "关于主动脉瘤的定义正确的是（）", "options": [{"letter": "A", "text": "主动脉呈梭形或囊形扩张，其内径为相应正常部位内径的1倍以上"}, {"letter": "B", "text": "主动脉呈梭形或囊形扩张，其内径为相应正常部位内径的1.5倍以上"}, {"letter": "C", "text": "主动脉呈梭形或囊形扩张，其内径为相应正常部位内径的2.0倍以上"}, {"letter": "D", "text": "主动脉粥样硬化，呈弥漫迂曲扩张"}, {"letter": "E", "text": "主动脉局限狭窄，伴远侧端扩张"}], "answer": "B"}, {"id": 54, "question": "关于降主动脉夹层动脉瘤的CT 表现，不正确的是（）", "options": [{"letter": "A", "text": "内膜钙化内移"}, {"letter": "B", "text": "两个不同增强密度的主动脉腔"}, {"letter": "C", "text": "主动脉夹层真腔较小，假腔较大"}, {"letter": "D", "text": "平扫不能显示剥离的内膜片"}, {"letter": "E", "text": "假腔可无增强"}], "answer": "D"}, {"id": 55, "question": "符合典型肝血管瘤CT表现的是（）", "options": [{"letter": "A", "text": "整个病灶明显强化并迅速降为低密度"}, {"letter": "B", "text": "开始呈低密度并逐渐变为高密度"}, {"letter": "C", "text": "病灶周边呈团块状强化并逐渐向中央填充扩展"}, {"letter": "D", "text": "病灶始终呈等密度"}, {"letter": "E", "text": "病灶始终呈高密度"}], "answer": "C"}, {"id": 56, "question": "关于肝脓肿腔影像，下列描述不正确的是（）", "options": [{"letter": "A", "text": "脓腔不强化"}, {"letter": "B", "text": "急性期可见不到脓腔"}, {"letter": "C", "text": "脓腔CT 值多为60～80HU"}, {"letter": "D", "text": "可有\"液-液平面\""}, {"letter": "E", "text": "脓腔内偶可见气体影"}], "answer": "C"}, {"id": 57, "question": "慢性胆囊炎的CT 特征性表现是（）", "options": [{"letter": "A", "text": "胆囊大，囊壁水肿、密度低"}, {"letter": "B", "text": "胆囊正常大小，肝内胆管扩张"}, {"letter": "C", "text": "胆囊小，囊壁增厚"}, {"letter": "D", "text": "胆囊大，胆总管扩张"}, {"letter": "E", "text": "以上都不是"}], "answer": "C"}, {"id": 58, "question": "急性出血坏死性胰腺炎患者的重要CT 征象为（）", "options": [{"letter": "A", "text": "肾前筋膜增厚，胰腺密度不均"}, {"letter": "B", "text": "胰腺萎缩"}, {"letter": "C", "text": "胰腺边缘锐利"}, {"letter": "D", "text": "胰腺表面光滑"}, {"letter": "E", "text": "胰腺密度均匀"}], "answer": "A"}, {"id": 59, "question": "食管下段管腔狭窄，扩张受限，黏膜破坏，有充盈缺损，应诊断为（）", "options": [{"letter": "A", "text": "食管静脉曲张"}, {"letter": "B", "text": "食管内异物"}, {"letter": "C", "text": "食管平滑肌瘤"}, {"letter": "D", "text": "食管癌"}, {"letter": "E", "text": "食管良性狭窄"}], "answer": "D"}, {"id": 60, "question": "胃溃疡好发于（）", "options": [{"letter": "A", "text": "胃大弯"}, {"letter": "B", "text": "胃底部"}, {"letter": "C", "text": "角切迹"}, {"letter": "D", "text": "胃窦部"}, {"letter": "E", "text": "胃体后壁"}], "answer": "D"}, {"id": 61, "question": "胃肠道穿孔的主要X 线征象是（）", "options": [{"letter": "A", "text": "胃泡增大，胃膈间距增大"}, {"letter": "B", "text": "膈下游离气体"}, {"letter": "C", "text": "麻痹性肠梗阻"}, {"letter": "D", "text": "肠管充气扩张"}, {"letter": "E", "text": "气-液平面出现"}], "answer": "B"}, {"id": 62, "question": "疑为消化道穿孔，观察膈下游离气体应采用的摄片体位是（）", "options": [{"letter": "A", "text": "左侧卧水平投照"}, {"letter": "B", "text": "右侧卧水平投照"}, {"letter": "C", "text": "仰卧水平投照"}, {"letter": "D", "text": "仰卧后前位"}, {"letter": "E", "text": "站立后前位"}], "answer": "E"}, {"id": 63, "question": "钡餐造影片上，胃底垂直，胃角明显，胃下极位于骼峭水平，胃张力中等，应为（）", "options": [{"letter": "A", "text": "牛角型胃"}, {"letter": "B", "text": "瀑布型胃"}, {"letter": "C", "text": "钩型胃"}, {"letter": "D", "text": "无力型胃"}, {"letter": "E", "text": "混合型胃"}], "answer": "C"}, {"id": 64, "question": "食管癌X 线表现中错误的是（）", "options": [{"letter": "A", "text": "食管黏膜纹中断破坏"}, {"letter": "B", "text": "管腔向心性狭窄，管壁僵硬"}, {"letter": "C", "text": "管腔内不规则充盈缺损"}, {"letter": "D", "text": "恶性龛影"}, {"letter": "E", "text": "食管下端漏斗状狭窄，蠕动微弱"}], "answer": "E"}, {"id": 65, "question": "十二指肠溃疡最好发的部位是（）", "options": [{"letter": "A", "text": "十二指肠球部"}, {"letter": "B", "text": "十二指肠后部"}, {"letter": "C", "text": "十二指肠降部"}, {"letter": "D", "text": "十二指肠水平部"}, {"letter": "E", "text": "十二指肠升部"}], "answer": "A"}, {"id": 66, "question": "结肠腔内见多个光滑充盈缺损，双重对比像上见致密多发环形影像，应诊断为（）", "options": [{"letter": "A", "text": "结肠癌"}, {"letter": "B", "text": "粪便"}, {"letter": "C", "text": "多发息肉"}, {"letter": "D", "text": "溃疡型结肠炎"}, {"letter": "E", "text": "增殖型肠结核"}], "answer": "C"}, {"id": 67, "question": "下述不是肠结核诊断依据的是（）", "options": [{"letter": "A", "text": "黏膜皱襞破坏"}, {"letter": "B", "text": "肠管狭窄短缩"}, {"letter": "C", "text": "肠管充气扩张"}, {"letter": "D", "text": "肠管激惹征象"}, {"letter": "E", "text": "多发性息肉样充盈缺损"}], "answer": "C"}, {"id": 68, "question": "诊断肠梗阻的依据是（）", "options": [{"letter": "A", "text": "液平面"}, {"letter": "B", "text": "肠管扩张"}, {"letter": "C", "text": "蠕动消失"}, {"letter": "D", "text": "肠腔气体吸收减少"}, {"letter": "E", "text": "肠管扩张和液平面"}], "answer": "E"}, {"id": 69, "question": "麻痹性肠梗阻的X 线征象正确的是（）", "options": [{"letter": "A", "text": "大小肠均无充气扩张"}, {"letter": "B", "text": "大小肠均充气扩张"}, {"letter": "C", "text": "小肠充气扩张大肠正常"}, {"letter": "D", "text": "小肠无充气扩张"}, {"letter": "E", "text": "大肠无充气扩张"}], "answer": "B"}, {"id": 70, "question": "肠结核的好发部位是（）", "options": [{"letter": "A", "text": "十二指肠"}, {"letter": "B", "text": "空肠"}, {"letter": "C", "text": "回盲部"}, {"letter": "D", "text": "回肠末端"}, {"letter": "E", "text": "直肠乙状结肠"}], "answer": "C"}, {"id": 71, "question": "下列为恶性溃疡X 线征象的是（）", "options": [{"letter": "A", "text": "狭颈征"}, {"letter": "B", "text": "项圈征"}, {"letter": "C", "text": "肩胛征"}, {"letter": "D", "text": "放射状黏膜纠集"}, {"letter": "E", "text": "溃疡口部黏膜线"}], "answer": "C"}, {"id": 72, "question": "下列作为溃疡型胃癌的X 线征象，错误的是（）", "options": [{"letter": "A", "text": "放射状黏膜纠集，直抵龛影口部"}, {"letter": "B", "text": "腔内龛影"}, {"letter": "C", "text": "指压迹样充盈缺损"}, {"letter": "D", "text": "胃壁僵硬，蠕动消失"}, {"letter": "E", "text": "不规则黏膜纠集，杵状增粗"}], "answer": "A"}, {"id": 73, "question": "下列选项中有关肠结核的X 线钡剂造影表现需除外（）", "options": [{"letter": "A", "text": "肠壁痉挛收缩"}, {"letter": "B", "text": "跳跃征"}, {"letter": "C", "text": "黏膜皱襞紊乱"}, {"letter": "D", "text": "肠腔环形狭窄"}, {"letter": "E", "text": "息肉状充盈缺损影"}], "answer": "D"}, {"id": 74, "question": "多期增强扫描显示肝内肿块呈\"快进快出\"表现，最可能的诊断是（）", "options": [{"letter": "A", "text": "肝囊肿"}, {"letter": "B", "text": "肝海绵状血管瘤"}, {"letter": "C", "text": "肝细胞癌"}, {"letter": "D", "text": "肝转移瘤"}, {"letter": "E", "text": "肝脓肿"}], "answer": "C"}, {"id": 75, "question": "CT平扫时显示肝脏内一局灶性稍低密度区，需除外局灶性脂肪肝，首选的进一步检查是（）", "options": [{"letter": "A", "text": "DSA"}, {"letter": "B", "text": "CT增强扫描"}, {"letter": "C", "text": "CT多平面重建"}, {"letter": "D", "text": "MRA"}, {"letter": "E", "text": "MRCP"}], "answer": "B"}, {"id": 76, "question": "在下列关于肝硬化CT征象的描述中，错误的是（）", "options": [{"letter": "A", "text": "常合并有肝细胞癌"}, {"letter": "B", "text": "肝脏表面凹凸不平"}, {"letter": "C", "text": "门静脉高压可有门静脉扩张及侧支循环形成、脾大等"}, {"letter": "D", "text": "肝脏密度不降低"}, {"letter": "E", "text": "进展期肝叶比例失调"}], "answer": "D"}, {"id": 77, "question": "在肝脓肿的CT和MRI的征象中，最具有特征性的征象是（）", "options": [{"letter": "A", "text": "肝脏病变边缘有环征，其内可见小气泡"}, {"letter": "B", "text": "CT平扫肝脏内病变呈稍低密度肿块"}, {"letter": "C", "text": "增强扫描肿块边缘环形强化"}, {"letter": "D", "text": "MRI平扫肝脏内病变呈T~1~WI 低信号，T~2~WI 稍高信号"}, {"letter": "E", "text": "病变多发"}], "answer": "A"}, {"id": 78, "question": "ERCP 指的是（）", "options": [{"letter": "A", "text": "口服法胆囊造影"}, {"letter": "B", "text": "静脉法胆囊造影"}, {"letter": "C", "text": "逆行性胆胰管造影"}, {"letter": "D", "text": "逆行性肾盂造影"}, {"letter": "E", "text": "经皮肝穿胆道造影"}], "answer": "C"}, {"id": 79, "question": "关于胆囊癌的CT 表现，错误的是（）", "options": [{"letter": "A", "text": "胆囊壁局限性不对称增厚"}, {"letter": "B", "text": "胆囊壁均匀性增厚"}, {"letter": "C", "text": "肝门周围淋巴结转移"}, {"letter": "D", "text": "增强局部胆囊壁明显强化"}, {"letter": "E", "text": "胆囊壁弥漫性不规则增厚"}], "answer": "B"}, {"id": 80, "question": "关于慢性胆囊炎的CT 表现，错误的是（）", "options": [{"letter": "A", "text": "胆囊壁增厚"}, {"letter": "B", "text": "胆囊壁不规则"}, {"letter": "C", "text": "胆囊缩小"}, {"letter": "D", "text": "胆囊壁见钙化"}, {"letter": "E", "text": "胆囊壁水肿"}], "answer": "E"}, {"id": 81, "question": "MRCP 显示的\"双管征\"最常见于（）", "options": [{"letter": "A", "text": "胰头癌"}, {"letter": "B", "text": "胰体尾癌"}, {"letter": "C", "text": "胆囊炎"}, {"letter": "D", "text": "胆管结石"}, {"letter": "E", "text": "胆管癌"}], "answer": "A"}, {"id": 82, "question": "下列选项中，平片诊断胆囊结石的可靠依据是（）", "options": [{"letter": "A", "text": "右上腹结石影与脊柱重叠"}, {"letter": "B", "text": "右上腹密度增高的圆形结石影"}, {"letter": "C", "text": "右上腹多块多面体形结石影"}, {"letter": "D", "text": "右上腹密度增高影随呼吸上下移动"}, {"letter": "E", "text": "以上都不是"}], "answer": "C"}, {"id": 83, "question": "下列肝门部胆管癌CT 征象中，错误的是（）", "options": [{"letter": "A", "text": "CT平扫可见肝门部等密度或低密度肿块"}, {"letter": "B", "text": "增强扫描可见肿块明显强化"}, {"letter": "C", "text": "肝内胆管明显扩张"}, {"letter": "D", "text": "肝门部淋巴结肿大提示淋巴结转移"}, {"letter": "E", "text": "肝门部胆管形态可无变化"}], "answer": "E"}, {"id": 84, "question": "关于胆道梗阻的描述，错误的是（）", "options": [{"letter": "A", "text": "胆道梗阻的常见病因有胆道肿瘤、结石和炎症"}, {"letter": "B", "text": "梗阻部位越高，如肝门部，良性病变的可能性越大"}, {"letter": "C", "text": "\"软藤征\"多为恶性病变所致"}, {"letter": "D", "text": "肝内胆管扩张较轻呈\"枯树枝征\",多为良性病变"}, {"letter": "E", "text": "\"靶征\"提示胆管结石"}], "answer": "B"}, {"id": 85, "question": "胰腺癌的好发部位是（）", "options": [{"letter": "A", "text": "胰头"}, {"letter": "B", "text": "胰体"}, {"letter": "C", "text": "胰尾"}, {"letter": "D", "text": "胰颈"}, {"letter": "E", "text": "整个胰腺"}], "answer": "A"}, {"id": 86, "question": "胰腺癌CT 的直接征象是（）", "options": [{"letter": "A", "text": "胰腺肿块"}, {"letter": "B", "text": "胰周脂肪消失"}, {"letter": "C", "text": "肿瘤侵犯血管"}, {"letter": "D", "text": "淋巴结转移"}, {"letter": "E", "text": "胰管和胆管扩张"}], "answer": "A"}, {"id": 87, "question": "有关急性胰腺炎CT 增强表现的描述，错误的是（）", "options": [{"letter": "A", "text": "病变胰腺增强程度高于正常胰腺组织"}, {"letter": "B", "text": "强化不均匀时，其中低密度不强化区代表坏死组织"}, {"letter": "C", "text": "脾动脉、静脉不显影时提示脾大血管已被侵蚀"}, {"letter": "D", "text": "大血管侵蚀破坏后，代偿性出现不同程度的门-体侧支循环影"}, {"letter": "E", "text": "并发症主要见于出血(坏死)性胰腺炎"}], "answer": "A"}, {"id": 88, "question": "下列不属于急性胰腺炎CT 表现的是（）", "options": [{"letter": "A", "text": "胰腺肿大，轮廓模糊"}, {"letter": "B", "text": "吉氏筋膜增厚"}, {"letter": "C", "text": "胰腺萎缩"}, {"letter": "D", "text": "蜂窝织炎和假囊肿形成"}, {"letter": "E", "text": "合并脓肿"}], "answer": "C"}, {"id": 89, "question": "关于慢性胰腺炎CT 表现，错误的是（）", "options": [{"letter": "A", "text": "胰腺及胰管钙化"}, {"letter": "B", "text": "假囊肿形成"}, {"letter": "C", "text": "胰管扩张"}, {"letter": "D", "text": "局部软组织肿块"}, {"letter": "E", "text": "胰腺萎缩变小"}], "answer": "D"}, {"id": 90, "question": "急性出血坏死性胰腺炎的重要CT征象是（）", "options": [{"letter": "A", "text": "胰腺萎缩"}, {"letter": "B", "text": "肾前筋膜增厚"}, {"letter": "C", "text": "胰腺边缘锐利"}, {"letter": "D", "text": "胰腺表面光滑"}, {"letter": "E", "text": "胰腺密度均匀"}], "answer": "B"}, {"id": 91, "question": "脾最常见的良性肿瘤是（）", "options": [{"letter": "A", "text": "血管瘤"}, {"letter": "B", "text": "淋巴管瘤"}, {"letter": "C", "text": "错构瘤"}, {"letter": "D", "text": "淋巴瘤"}, {"letter": "E", "text": "纤维瘤"}], "answer": "A"}, {"id": 92, "question": "脾最常见的恶性肿瘤是（）", "options": [{"letter": "A", "text": "血管肉瘤"}, {"letter": "B", "text": "淋巴瘤"}, {"letter": "C", "text": "纤维肉瘤"}, {"letter": "D", "text": "脂肪肉瘤"}, {"letter": "E", "text": "转移瘤"}], "answer": "B"}, {"id": 93, "question": "以下关于脾梗死的CT 表现中最典型的是（）", "options": [{"letter": "A", "text": "单发或多发片状低密度影，无强化"}, {"letter": "B", "text": "三角形或楔形，尖端指向脾门，基底近脾被膜的低密度影，无强化"}, {"letter": "C", "text": "脾前缘，多发环状强化低密度病灶"}, {"letter": "D", "text": "梗死区对应脾轮廓凹陷，甚至钙化"}, {"letter": "E", "text": "全脾密度减低，包膜环状强化"}], "answer": "B"}, {"id": 94, "question": "Crohn病的X 线表现为（）", "options": [{"letter": "A", "text": "X线钡剂灌肠示结肠呈铅管状"}, {"letter": "B", "text": "X线钡剂灌肠示回肠末端呈线样征"}, {"letter": "C", "text": "X线钡剂检查示结肠钡剂呈跳跃现象"}, {"letter": "D", "text": "X线钡剂灌肠示直肠充盈缺损，肠腔狭窄"}, {"letter": "E", "text": "X 线钡剂检查示胃运动加速，结肠袋形加深，张力增强"}], "answer": "B"}, {"id": 95, "question": "CT多期增强显示肝内肿块\"快进慢出\"的征象，多见于（）", "options": [{"letter": "A", "text": "胆管细胞癌"}, {"letter": "B", "text": "肝血管瘤"}, {"letter": "C", "text": "肝细胞癌"}, {"letter": "D", "text": "肝局灶性再生结节(FNH)"}, {"letter": "E", "text": "肝腺瘤"}], "answer": "B"}, {"id": 96, "question": "泌尿系统平片(KUB) 最主要的临床应用价值是诊断（）", "options": [{"letter": "A", "text": "肾与输尿管结核"}, {"letter": "B", "text": "泌尿系结石"}, {"letter": "C", "text": "肾血管平滑肌脂肪瘤"}, {"letter": "D", "text": "复杂性肾囊肿"}, {"letter": "E", "text": "膀胱癌"}], "answer": "B"}, {"id": 97, "question": "关于静脉肾盂造影禁忌证，描述不正确的是（）", "options": [{"letter": "A", "text": "既往青霉素过敏者"}, {"letter": "B", "text": "严重高热"}, {"letter": "C", "text": "泌尿系感染"}, {"letter": "D", "text": "严重心肾功能不全者"}, {"letter": "E", "text": "妊娠"}], "answer": "A"}, {"id": 98, "question": "关于泌尿系统CT 扫描技术的描述，不准确的是（）", "options": [{"letter": "A", "text": "皮质期，肾皮质和肾柱密度升高，髓质未强化"}, {"letter": "B", "text": "实质期，髓质强化，皮质与髓质分界清楚"}, {"letter": "C", "text": "排泄期，肾盏、肾盂及输尿管内充盈对比剂"}, {"letter": "D", "text": "肾动脉CTA 用于判断肾血管性病变及为肾移植提供重要信息"}, {"letter": "E", "text": "CT 尿路成像常用于肾收集系统肿瘤、结石、梗阻性病变的诊断"}], "answer": "B"}, {"id": 99, "question": "关于肾脏形态的描述，正确的是（）", "options": [{"letter": "A", "text": "正常肾脏形状如\"蚕豆\",边缘光滑规则"}, {"letter": "B", "text": "肾脏肿瘤主要表现为肾脏体积增大"}, {"letter": "C", "text": "肾创伤不会引起肾形态改变，可表现为周围轮廓模糊"}, {"letter": "D", "text": "慢性肾盂肾炎轮廓凹凸不平，不伴有肾体积缩小"}, {"letter": "E", "text": "肾脏周围炎可引起肾脏驼峰状或分叶状改变"}], "answer": "A"}, {"id": 100, "question": "肾结石的特征性形状是（）", "options": [{"letter": "A", "text": "长条形"}, {"letter": "B", "text": "同心圆形"}, {"letter": "C", "text": "分层状"}, {"letter": "D", "text": "桑甚状"}, {"letter": "E", "text": "鹿角形"}], "answer": "E"}, {"id": 101, "question": "X线平片诊断肾结核的重要征象是（）", "options": [{"letter": "A", "text": "肾影倒\"八\"字形"}, {"letter": "B", "text": "病侧\"肾下垂\""}, {"letter": "C", "text": "肾影不清"}, {"letter": "D", "text": "肾区可见不规则钙化灶"}, {"letter": "E", "text": "肾外形不光整"}], "answer": "D"}, {"id": 102, "question": "关于输尿管结石的描述，正确的是（）", "options": [{"letter": "A", "text": "平片常不显影"}, {"letter": "B", "text": "必须CT 检查才能确诊"}, {"letter": "C", "text": "静脉肾盂造影结石梗阻部位以上输尿管扩张"}, {"letter": "D", "text": "静脉肾盂造影无改变"}, {"letter": "E", "text": "血尿比肾结石少见"}], "answer": "C"}, {"id": 103, "question": "关于肾自截的叙述，不正确的是（）", "options": [{"letter": "A", "text": "静脉肾盂造影可见肾盏破坏和脓腔形成"}, {"letter": "B", "text": "全肾为干酪坏死物质和空洞替代"}, {"letter": "C", "text": "肾大部分或全肾钙化"}, {"letter": "D", "text": "肾功能完全丧失"}, {"letter": "E", "text": "静脉尿路造影不显影"}], "answer": "D"}, {"id": 104, "question": "典型输尿管结核，静脉肾盂造影表现为（）", "options": [{"letter": "A", "text": "输尿管僵硬，轻度不规则"}, {"letter": "B", "text": "输尿管\"串珠状\"改变"}, {"letter": "C", "text": "输尿管变粗"}, {"letter": "D", "text": "输尿管无改变"}, {"letter": "E", "text": "输尿管内充盈缺损"}], "answer": "B"}, {"id": 105, "question": "静脉肾盂造影，膀胱结核典型表现为（）", "options": [{"letter": "A", "text": "膀胱挛缩、变小、变形、轮廓不规则"}, {"letter": "B", "text": "膀胱内壁凹凸不平，见充盈缺损"}, {"letter": "C", "text": "膀胱扩大，局部囊袋状外突"}, {"letter": "D", "text": "膀胱密度不均匀性增高"}, {"letter": "E", "text": "膀胱无形态改变"}], "answer": "A"}, {"id": 106, "question": "肾盂癌的静脉肾盂造影表现为（）", "options": [{"letter": "A", "text": "肾呈分叶状扩大"}, {"letter": "B", "text": "肾盂肾盏破坏、变形"}, {"letter": "C", "text": "肾盂肾盏内不规则形充盈缺损，位置固定"}, {"letter": "D", "text": "肾影缩小"}, {"letter": "E", "text": "静脉尿路造影不显影"}], "answer": "C"}, {"id": 107, "question": "关于肾细胞癌的CT 表现，描述错误的是（）", "options": [{"letter": "A", "text": "平扫肾实质内软组织密度肿块"}, {"letter": "B", "text": "病灶呈等或略低密度"}, {"letter": "C", "text": "最常见的肾恶性肿瘤"}, {"letter": "D", "text": "5%～10%出现钙化"}, {"letter": "E", "text": "增强扫描强化程度低于正常肾实质"}], "answer": "E"}, {"id": 108, "question": "尿路造影显示两肾肾轴由外上斜向内下，肾影与脊柱前方相连，肾盂位于腹侧，而肾盏指向背侧，诊断首先考虑（）", "options": [{"letter": "A", "text": "肾细胞癌"}, {"letter": "B", "text": "肾下垂"}, {"letter": "C", "text": "肾盂、输尿管重复畸形"}, {"letter": "D", "text": "肾囊肿"}, {"letter": "E", "text": "马蹄肾"}], "answer": "E"}, {"id": 109, "question": "肾上腺腺瘤的CT 表现不包括（）", "options": [{"letter": "A", "text": "密度均匀的类圆形实性肿块"}, {"letter": "B", "text": "边缘光滑清晰，与肾上腺相连"}, {"letter": "C", "text": "常可见条状或斑片状钙化"}, {"letter": "D", "text": "常因含有脂类而呈低密度"}, {"letter": "E", "text": "增强扫描呈轻度强化"}], "answer": "C"}, {"id": 110, "question": "目前乳腺癌最有效的筛检影像学技术是（）", "options": [{"letter": "A", "text": "普查体检"}, {"letter": "B", "text": "红外线"}, {"letter": "C", "text": "钼靶摄片"}, {"letter": "D", "text": "B 超"}, {"letter": "E", "text": "MRI"}], "answer": "C"}, {"id": 111, "question": "乳腺癌好发于（）", "options": [{"letter": "A", "text": "外上象限"}, {"letter": "B", "text": "外下象限"}, {"letter": "C", "text": "内上象限"}, {"letter": "D", "text": "内下象限"}, {"letter": "E", "text": "乳头、乳晕处"}], "answer": "A"}, {"id": 112, "question": "下列不能提示恶性卵巢肿瘤的指征是（）", "options": [{"letter": "A", "text": "肿物最大径大于5cm"}, {"letter": "B", "text": "囊壁或分隔的厚度超过3mm, 厚薄不均"}, {"letter": "C", "text": "肿物内实性成分多"}, {"letter": "D", "text": "肿物的边缘不清晰"}, {"letter": "E", "text": "增强扫描时，实性成分无强化或强化不明显"}], "answer": "E"}, {"id": 113, "question": "关于卵巢囊腺瘤的说法，不正确的是（）", "options": [{"letter": "A", "text": "多见于育龄妇女"}, {"letter": "B", "text": "CT扫描不能区分浆液性或黏液性"}, {"letter": "C", "text": "CT扫描一般可区分浆液性或黏液性"}, {"letter": "D", "text": "分为浆液性和黏液性"}, {"letter": "E", "text": "CT表现为多房性薄壁外缘光滑的低密度影"}], "answer": "C"}, {"id": 114, "question": "下列不属于类风湿关节炎X 线表现的是（）", "options": [{"letter": "A", "text": "关节周围软组织梭形肿胀"}, {"letter": "B", "text": "骨质疏松"}, {"letter": "C", "text": "关节间隙变窄"}, {"letter": "D", "text": "关节面破坏"}, {"letter": "E", "text": "常发生在大关节"}], "answer": "E"}, {"id": 115, "question": "骨质疏松的X 线表现不正确的是（）", "options": [{"letter": "A", "text": "骨质密度减低"}, {"letter": "B", "text": "骨小梁变细、减少，间隙增宽"}, {"letter": "C", "text": "骨皮质分层、变薄"}, {"letter": "D", "text": "骨质不规则破坏"}, {"letter": "E", "text": "有时出现椎体压缩"}], "answer": "C"}, {"id": 116, "question": "关于退行性骨关节病的描述错误的是（）", "options": [{"letter": "A", "text": "关节软骨的退行性变所致"}, {"letter": "B", "text": "X线表现为关节间隙狭窄及骨赘的形成"}, {"letter": "C", "text": "关节面下方骨内出现圆形或不规则透亮区"}, {"letter": "D", "text": "晚期可形成关节强直"}, {"letter": "E", "text": "好发于中老年"}], "answer": "D"}, {"id": 117, "question": "下列不属于强直性脊柱炎X 线表现的是（）", "options": [{"letter": "A", "text": "骶骼关节骨质增生，骨性强直"}, {"letter": "B", "text": "向上蔓延至椎体，可形成竹节状"}, {"letter": "C", "text": "常有椎间隙狭窄"}, {"letter": "D", "text": "椎旁韧带钙化"}, {"letter": "E", "text": "向下波及髋关节变窄后强直"}], "answer": "C"}, {"id": 118, "question": "下列不是痛风性关节炎X 线表现的是（）", "options": [{"letter": "A", "text": "常累及手足小关节，尤其易侵犯第1跖趾关节"}, {"letter": "B", "text": "关节边缘出现穿凿样囊状骨性缺损"}, {"letter": "C", "text": "软组织呈梭形、对称性肿胀"}, {"letter": "D", "text": "关节间隙不对称性狭窄"}, {"letter": "E", "text": "关节面及其下骨松质出现骨质破坏区"}], "answer": "C"}, {"id": 119, "question": "股骨头缺血坏死典型的MRI 表现是（）", "options": [{"letter": "A", "text": "半月征"}, {"letter": "B", "text": "关节积液"}, {"letter": "C", "text": "半脱位"}, {"letter": "D", "text": "关节面下片状高信号"}, {"letter": "E", "text": "髋臼变浅"}], "answer": "A"}, {"id": 120, "question": "脊柱结核的影像学表现中不正确的是（）", "options": [{"letter": "A", "text": "骨质破坏"}, {"letter": "B", "text": "椎间隙正常或增宽"}, {"letter": "C", "text": "后突畸形"}, {"letter": "D", "text": "冷性脓肿"}, {"letter": "E", "text": "MRI容易显示脓肿的部位和椎管侵犯情况"}], "answer": "B"}, {"id": 121, "question": "良性骨肿瘤不常见的X 线表现是（）", "options": [{"letter": "A", "text": "生长缓慢"}, {"letter": "B", "text": "一般无骨膜增生"}, {"letter": "C", "text": "无软组织肿块"}, {"letter": "D", "text": "骨质破坏区边界不清"}, {"letter": "E", "text": "骨破坏区轻度膨胀"}], "answer": "D"}, {"id": 122, "question": "以下不是骨软骨瘤X 线表现的是（）", "options": [{"letter": "A", "text": "边界清楚"}, {"letter": "B", "text": "钙化"}, {"letter": "C", "text": "呈膨胀性生长"}, {"letter": "D", "text": "肿瘤位于骨轮廓外，背离关节生长"}, {"letter": "E", "text": "多见于膝关节周围诸骨"}], "answer": "C"}, {"id": 123, "question": "骨巨细胞瘤的X 线表现正确的是（）", "options": [{"letter": "A", "text": "常见于颅骨"}, {"letter": "B", "text": "好发于骨干"}, {"letter": "C", "text": "大片溶骨破坏骨"}, {"letter": "D", "text": "骨皮质增厚"}, {"letter": "E", "text": "破坏可呈\"肥皂泡\"样改变"}], "answer": "E"}, {"id": 124, "question": "骨肿瘤的影像学检查优选原则是（）", "options": [{"letter": "A", "text": "MRI检查"}, {"letter": "B", "text": "平片检查后，根据需要做MRI、CT 或 ECT"}, {"letter": "C", "text": "CT检查"}, {"letter": "D", "text": "ECT检查"}, {"letter": "E", "text": "超声检查胀性分房状骨质破坏"}], "answer": "B"}, {"id": 125, "question": "下列肿瘤可呈典型的跨椎管内外哑铃形改变的是（）", "options": [{"letter": "A", "text": "室管膜瘤"}, {"letter": "B", "text": "星形细胞瘤"}, {"letter": "C", "text": "AVM"}, {"letter": "D", "text": "脊膜瘤"}, {"letter": "E", "text": "神经鞘瘤"}], "answer": "E"}, {"id": 126, "question": "患者，男性，58岁。近6小时突感头痛、头晕，伴左侧肢体麻木。既往无高血压", "options": [{"letter": "A", "text": "头颅X线正侧位片"}, {"letter": "B", "text": "脑血管造影"}, {"letter": "C", "text": "MRI"}, {"letter": "D", "text": "CT"}, {"letter": "E", "text": "其他"}], "answer": "D"}, {"id": 127, "question": "CT呈右基底节区1cm", "options": [{"letter": "A", "text": "分水岭区脑梗死"}, {"letter": "B", "text": "脑出血"}, {"letter": "C", "text": "脑炎"}, {"letter": "D", "text": "脑外伤"}, {"letter": "E", "text": "腔隙性脑梗死"}], "answer": "E"}, {"id": 128, "question": "患者，男性，70岁。右侧肢体运动障碍2天。", "options": [{"letter": "A", "text": "急性脑梗死"}, {"letter": "B", "text": "亚急性脑梗死"}, {"letter": "C", "text": "慢性脑梗死"}, {"letter": "D", "text": "急性出血性脑梗死"}, {"letter": "E", "text": "慢性出血性脑梗死"}], "answer": "D"}, {"id": 129, "question": "患者，男性，43岁。体检发现后纵隔占位病变，CT", "options": [{"letter": "A", "text": "脂肪肉瘤"}, {"letter": "B", "text": "胸腺瘤"}, {"letter": "C", "text": "畸胎瘤"}, {"letter": "D", "text": "神经源性肿瘤"}, {"letter": "E", "text": "淋巴瘤"}], "answer": "D"}, {"id": 130, "question": "患者，男性，59岁。眼睑下垂1年余。胸部CT", "options": [{"letter": "A", "text": "胸内甲状腺肿"}, {"letter": "B", "text": "畸胎类肿瘤"}, {"letter": "C", "text": "恶性淋巴瘤"}, {"letter": "D", "text": "胸腺瘤"}, {"letter": "E", "text": "神经源性肿瘤"}], "answer": "D"}, {"id": 131, "question": "患者，男性，15岁。劳累后心悸、气短，自幼易感冒，胸骨左缘3～4肋间有收缩", "options": [{"letter": "A", "text": "脉导管未闭"}, {"letter": "B", "text": "室间隔缺损"}, {"letter": "C", "text": "肺动脉瓣狭窄"}, {"letter": "D", "text": "房间隔缺损"}, {"letter": "E", "text": "法洛四联症"}], "answer": "B"}, {"id": 132, "question": "患者，男性，50岁。有动脉粥样硬化病史，突然感到剧烈刀割样胸痛2小时，向", "options": [{"letter": "A", "text": "超声心动图"}, {"letter": "B", "text": "X线"}, {"letter": "C", "text": "CT"}, {"letter": "D", "text": "MRI"}, {"letter": "E", "text": "DSA"}], "answer": "C"}, {"id": 133, "question": "一女青年，X", "options": [{"letter": "A", "text": "回盲部溃疡型癌"}, {"letter": "B", "text": "结肠克罗恩病"}, {"letter": "C", "text": "回盲部溃疡型结核"}, {"letter": "D", "text": "回盲部阿米巴病"}, {"letter": "E", "text": "过敏性结肠炎"}], "answer": "C"}, {"id": 134, "question": "患者，男性，60岁。钡灌肠发现乙状结肠下段呈局限环形狭窄，肠壁僵硬与正", "options": [{"letter": "A", "text": "溃疡型结肠炎"}, {"letter": "B", "text": "浸润型结肠癌"}, {"letter": "C", "text": "溃疡型结肠癌"}, {"letter": "D", "text": "先天性巨结肠"}, {"letter": "E", "text": "过敏性结肠炎"}], "answer": "B"}, {"id": 135, "question": "患者，男性，60岁。胃癌手术切除3年后复查超声发现肝脏多发病变。肝脏CT", "options": [{"letter": "A", "text": "肝脓肿"}, {"letter": "B", "text": "肝细胞癌"}, {"letter": "C", "text": "肝转移癌"}, {"letter": "D", "text": "肝血管瘤"}, {"letter": "E", "text": "肝硬化"}], "answer": "C"}, {"id": 136, "question": "患者，女性，35岁。右上腹隐痛6个月伴黄疸1个月。CT", "options": [{"letter": "A", "text": "急性胆囊炎"}, {"letter": "B", "text": "慢性胆囊炎"}, {"letter": "C", "text": "胆囊癌"}, {"letter": "D", "text": "胆囊结石"}, {"letter": "E", "text": "肝细胞癌"}], "answer": "C"}, {"id": 137, "question": "患者，女性，54岁。右上腹隐痛2个月。腹部平片显示右上腹圆形致密影，侧", "options": [{"letter": "A", "text": "右肾结石"}, {"letter": "B", "text": "淋巴结钙化"}, {"letter": "C", "text": "胆囊结石"}, {"letter": "D", "text": "右输尿管结石"}, {"letter": "E", "text": "以上都不是"}], "answer": "C"}, {"id": 138, "question": "患者，女性，40岁。腹部不适。CT", "options": [{"letter": "A", "text": "胰腺结核"}, {"letter": "B", "text": "慢性胰腺炎"}, {"letter": "C", "text": "急性胰腺炎"}, {"letter": "D", "text": "胰腺癌"}, {"letter": "E", "text": "动脉硬化钙化"}], "answer": "B"}, {"id": 139, "question": "患者，女性，25岁。腹痛腹泻2个月，右下腹可触及包块。胃肠双重造影显示：", "options": [{"letter": "A", "text": "溃疡型结肠炎"}, {"letter": "B", "text": "克罗恩病"}, {"letter": "C", "text": "结肠癌"}, {"letter": "D", "text": "肠结核"}, {"letter": "E", "text": "血吸虫病"}], "answer": "D"}, {"id": 140, "question": "患者，女性，20岁。查体发现左肾异常，无明显临床症状，化验检查正常。静脉", "options": [{"letter": "A", "text": "肾结石"}, {"letter": "B", "text": "肾盂肾炎"}, {"letter": "C", "text": "肾结核"}, {"letter": "D", "text": "肾输尿管重复畸形"}, {"letter": "E", "text": "肾盂癌"}], "answer": "D"}, {"id": 141, "question": "患者，男性，33岁。右侧腰背部疼痛3个月，伴尿频、尿痛、血尿。静脉肾盂造", "options": [{"letter": "A", "text": "输尿管炎"}, {"letter": "B", "text": "输尿管囊肿"}, {"letter": "C", "text": "膀胱癌"}, {"letter": "D", "text": "输尿管癌"}, {"letter": "E", "text": "肾、输尿管结核"}], "answer": "E"}, {"id": 142, "question": "患者，女性，24岁。发现左侧卵巢肿物1个月余，妇科超声检查见右侧附件区为", "options": [{"letter": "A", "text": "卵巢囊肿"}, {"letter": "B", "text": "子宫内膜异位症"}, {"letter": "C", "text": "卵巢囊腺癌"}, {"letter": "D", "text": "卵巢囊性畸胎瘤"}, {"letter": "E", "text": "卵巢囊腺瘤"}], "answer": "D"}, {"id": 143, "question": "患者，男性，50岁。右侧髋关节疼痛1年，伴活动障碍，该下肢有短缩。病人有", "options": [{"letter": "A", "text": "股骨头缺血性坏死"}, {"letter": "B", "text": "股骨头结核"}, {"letter": "C", "text": "股骨头囊肿"}, {"letter": "D", "text": "右髋化脓性关节炎"}, {"letter": "E", "text": "右髋退行性变"}], "answer": "A"}, {"id": 144, "question": "患者，男性，20岁。体检X", "options": [{"letter": "A", "text": "骨巨细胞瘤"}, {"letter": "B", "text": "骨囊肿"}, {"letter": "C", "text": "骨结核"}, {"letter": "D", "text": "骨肉瘤"}, {"letter": "E", "text": "骨髓瘤"}], "answer": "B"}, {"id": 145, "question": "患者，女性，35岁。劳累后心悸、气短，经过超声检查示室间隔缺损。X", "options": [{"letter": "A", "text": "左心房增大"}, {"letter": "B", "text": "右心室增大"}, {"letter": "C", "text": "右心房增大"}, {"letter": "D", "text": "左心室增大"}, {"letter": "E", "text": "右心房和心室增大"}], "answer": "B"}];
+
+// State
+let currentIndex = 0;
+let userAnswers = {};
+let starredQuestions = new Set();
+let currentMode = 'all';
+let currentRange = 'all';
+let filteredQuestions = [...quizData];
+
+// Initialize
+function init() {
+    loadState();
+    applyFilter();
+    renderQuestion();
+    updateStats();
+}
+
+function loadState() {
+    const saved = localStorage.getItem('radiologyQuizState');
+    if (saved) {
+        const state = JSON.parse(saved);
+        userAnswers = state.answers || {};
+        starredQuestions = new Set(state.starred || []);
+    }
+}
+
+function saveState() {
+    localStorage.setItem('radiologyQuizState', JSON.stringify({
+        answers: userAnswers,
+        starred: Array.from(starredQuestions)
+    }));
+}
+
+function applyFilter() {
+    let questions = [...quizData];
+
+    // Range filter
+    if (currentRange !== 'all') {
+        const [start, end] = currentRange.split('-').map(Number);
+        questions = questions.filter(q => q.id >= start && q.id <= end);
+    }
+
+    // Mode filter
+    if (currentMode === 'wrong') {
+        questions = questions.filter(q => userAnswers[q.id] && userAnswers[q.id] !== q.answer);
+    } else if (currentMode === 'starred') {
+        questions = questions.filter(q => starredQuestions.has(q.id));
+    } else if (currentMode === 'random') {
+        questions = shuffleArray([...questions]);
+    }
+
+    filteredQuestions = questions;
+    currentIndex = 0;
+
+    if (filteredQuestions.length === 0) {
+        document.getElementById('questionContainer').innerHTML = 
+            '<div style="text-align:center;padding:40px;color:#64748b;">该模式下暂无题目</div>';
+        document.getElementById('controls').style.display = 'none';
+    } else {
+        document.getElementById('controls').style.display = 'flex';
+        renderQuestion();
+    }
+    updateStats();
+}
+
+function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+function renderQuestion() {
+    if (filteredQuestions.length === 0) return;
+
+    const q = filteredQuestions[currentIndex];
+    const userAnswer = userAnswers[q.id];
+    const isAnswered = userAnswer !== undefined;
+
+    let html = `<div class="question-card">
+        <div class="question-header">
+            <div class="question-number">${q.id}</div>
+            <div class="question-text">${escapeHtml(q.question)}</div>
+            <div class="star-mark ${starredQuestions.has(q.id) ? 'active' : ''}" onclick="toggleStar(${q.id})">★</div>
+        </div>
+        <div class="options">`;
+
+    q.options.forEach(opt => {
+        let cls = 'option';
+        if (isAnswered) {
+            cls += ' disabled';
+            if (opt.letter === q.answer) cls += ' correct';
+            else if (opt.letter === userAnswer && opt.letter !== q.answer) cls += ' wrong';
+        } else if (userAnswer === opt.letter) {
+            cls += ' selected';
+        }
+
+        html += `<div class="${cls}" onclick="selectOption('${opt.letter}')">
+            <div class="option-letter">${opt.letter}</div>
+            <div class="option-text">${escapeHtml(opt.text)}</div>
+        </div>`;
+    });
+
+    html += '</div>';
+
+    // Feedback
+    if (isAnswered) {
+        const isCorrect = userAnswer === q.answer;
+        html += `<div class="answer-feedback show ${isCorrect ? 'correct' : 'wrong'}">
+            <span class="feedback-icon">${isCorrect ? '✅' : '❌'}</span>
+            <span class="feedback-text">${isCorrect ? '回答正确！' : '回答错误。正确答案是：'}
+            ${!isCorrect ? `<span class="correct-answer">${q.answer}</span>` : ''}</span>
+        </div>`;
+    }
+
+    html += '</div>';
+
+    document.getElementById('questionContainer').innerHTML = html;
+
+    // Update page indicator
+    document.querySelector('#pageIndicator span').textContent = currentIndex + 1;
+    document.getElementById('pageIndicator').innerHTML = `第 <span>${currentIndex + 1}</span> / ${filteredQuestions.length} 题`;
+
+    // Update buttons
+    document.getElementById('prevBtn').disabled = currentIndex === 0;
+    document.getElementById('nextBtn').textContent = currentIndex === filteredQuestions.length - 1 ? '查看结果 →' : '下一题 →';
+
+    updateProgress();
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function selectOption(letter) {
+    const q = filteredQuestions[currentIndex];
+    if (userAnswers[q.id] !== undefined) return;
+
+    userAnswers[q.id] = letter;
+    saveState();
+    renderQuestion();
+    updateStats();
+
+    // Auto advance after 1.5s if correct
+    if (letter === q.answer) {
+        setTimeout(() => {
+            if (currentIndex < filteredQuestions.length - 1) {
+                nextQuestion();
+            }
+        }, 1200);
+    }
+}
+
+function prevQuestion() {
+    if (currentIndex > 0) {
+        currentIndex--;
+        renderQuestion();
+    }
+}
+
+function nextQuestion() {
+    if (currentIndex < filteredQuestions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+    } else {
+        showResults();
+    }
+}
+
+function jumpToQuestion() {
+    const num = parseInt(document.getElementById('jumpNumber').value);
+    if (!num || num < 1 || num > 145) {
+        showToast('请输入1-145之间的题号');
+        return;
+    }
+    const idx = filteredQuestions.findIndex(q => q.id === num);
+    if (idx !== -1) {
+        currentIndex = idx;
+        renderQuestion();
+        showToast(`已跳转到第${num}题`);
+    } else {
+        showToast('该题不在当前筛选范围内');
+    }
+}
+
+function toggleStar(qid) {
+    if (starredQuestions.has(qid)) {
+        starredQuestions.delete(qid);
+        showToast('已取消收藏');
+    } else {
+        starredQuestions.add(qid);
+        showToast('已收藏题目');
+    }
+    saveState();
+    renderQuestion();
+}
+
+function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+    applyFilter();
+    showToast(mode === 'all' ? '全部题目' : mode === 'wrong' ? '错题重做' : mode === 'starred' ? '收藏题目' : '随机顺序');
+}
+
+function setRange(range) {
+    currentRange = range;
+    document.querySelectorAll('.filter-tag').forEach(tag => {
+        tag.classList.toggle('active', tag.dataset.range === range);
+    });
+    applyFilter();
+}
+
+function updateStats() {
+    const answered = Object.keys(userAnswers).length;
+    const correct = Object.entries(userAnswers).filter(([id, ans]) => {
+        const q = quizData.find(x => x.id == id);
+        return q && ans === q.answer;
+    }).length;
+    const wrong = answered - correct;
+    const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+
+    document.getElementById('statCorrect').textContent = correct;
+    document.getElementById('statWrong').textContent = wrong;
+    document.getElementById('statRemaining').textContent = 145 - answered;
+    document.getElementById('statAccuracy').textContent = accuracy + '%';
+}
+
+function updateProgress() {
+    const answered = filteredQuestions.filter(q => userAnswers[q.id] !== undefined).length;
+    const pct = filteredQuestions.length > 0 ? (answered / filteredQuestions.length) * 100 : 0;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = `${answered} / ${filteredQuestions.length} 题`;
+}
+
+function showResults() {
+    document.getElementById('quizSection').classList.remove('active');
+    document.getElementById('resultsScreen').classList.add('show');
+    document.getElementById('statsBar').style.display = 'none';
+    document.getElementById('progressContainer').style.display = 'none';
+    document.getElementById('modeSelector').style.display = 'none';
+    document.getElementById('filterTags').style.display = 'none';
+    document.getElementById('jumpInput').style.display = 'none';
+
+    const answered = Object.keys(userAnswers).length;
+    const correct = Object.entries(userAnswers).filter(([id, ans]) => {
+        const q = quizData.find(x => x.id == id);
+        return q && ans === q.answer;
+    }).length;
+    const wrong = answered - correct;
+    const unanswered = 145 - answered;
+    const score = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+
+    document.getElementById('resultScore').textContent = score;
+    document.getElementById('resultDetail').textContent = `您答对了 ${correct} 题，答错了 ${wrong} 题，未答 ${unanswered} 题`;
+    document.getElementById('resultCorrect').textContent = correct;
+    document.getElementById('resultWrong').textContent = wrong;
+    document.getElementById('resultUnanswered').textContent = unanswered;
+
+    if (score >= 90) { document.getElementById('resultIcon').textContent = '🏆'; document.getElementById('resultTitle').textContent = '太棒了！优秀！'; }
+    else if (score >= 80) { document.getElementById('resultIcon').textContent = '🎉'; document.getElementById('resultTitle').textContent = '做得很好！'; }
+    else if (score >= 60) { document.getElementById('resultIcon').textContent = '👍'; document.getElementById('resultTitle').textContent = '及格了，继续加油！'; }
+    else { document.getElementById('resultIcon').textContent = '💪'; document.getElementById('resultTitle').textContent = '继续努力学习！'; }
+}
+
+function showReview() {
+    const wrongQuestions = quizData.filter(q => userAnswers[q.id] && userAnswers[q.id] !== q.answer);
+    const container = document.getElementById('listContainer');
+
+    if (wrongQuestions.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:40px;color:#64748b;">暂无错题，太棒了！</div>';
+    } else {
+        container.innerHTML = wrongQuestions.map(q => {
+            const status = 'wrong';
+            return `<div class="list-item" onclick="goToQuestion(${q.id})">
+                <div class="list-status ${status}">✕</div>
+                <div class="list-number">${q.id}.</div>
+                <div class="list-text">${escapeHtml(q.question)}</div>
+            </div>`;
+        }).join('');
+    }
+
+    document.getElementById('resultsScreen').classList.remove('show');
+    document.getElementById('questionList').classList.add('show');
+}
+
+function goToQuestion(qid) {
+    document.getElementById('questionList').classList.remove('show');
+    document.getElementById('quizSection').classList.add('active');
+    document.getElementById('statsBar').style.display = 'flex';
+    document.getElementById('progressContainer').style.display = 'block';
+    document.getElementById('modeSelector').style.display = 'flex';
+    document.getElementById('filterTags').style.display = 'flex';
+    document.getElementById('jumpInput').style.display = 'flex';
+
+    currentMode = 'all';
+    currentRange = 'all';
+    document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelector('[data-mode="all"]').classList.add('active');
+    document.querySelectorAll('.filter-tag').forEach(tag => tag.classList.remove('active'));
+    document.querySelector('[data-range="all"]').classList.add('active');
+
+    applyFilter();
+    const idx = filteredQuestions.findIndex(q => q.id === qid);
+    if (idx !== -1) {
+        currentIndex = idx;
+        renderQuestion();
+    }
+}
+
+function backToQuiz() {
+    document.getElementById('questionList').classList.remove('show');
+    document.getElementById('resultsScreen').classList.remove('show');
+    document.getElementById('quizSection').classList.add('active');
+    document.getElementById('statsBar').style.display = 'flex';
+    document.getElementById('progressContainer').style.display = 'block';
+    document.getElementById('modeSelector').style.display = 'flex';
+    document.getElementById('filterTags').style.display = 'flex';
+    document.getElementById('jumpInput').style.display = 'flex';
+    renderQuestion();
+}
+
+function restartQuiz() {
+    if (confirm('确定要重新开始吗？之前的答题记录将被清除。')) {
+        userAnswers = {};
+        saveState();
+        currentIndex = 0;
+        currentMode = 'all';
+        currentRange = 'all';
+
+        document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelector('[data-mode="all"]').classList.add('active');
+        document.querySelectorAll('.filter-tag').forEach(tag => tag.classList.remove('active'));
+        document.querySelector('[data-range="all"]').classList.add('active');
+
+        document.getElementById('resultsScreen').classList.remove('show');
+        document.getElementById('quizSection').classList.add('active');
+        document.getElementById('statsBar').style.display = 'flex';
+        document.getElementById('progressContainer').style.display = 'block';
+        document.getElementById('modeSelector').style.display = 'flex';
+        document.getElementById('filterTags').style.display = 'flex';
+        document.getElementById('jumpInput').style.display = 'flex';
+
+        applyFilter();
+        showToast('已重新开始');
+    }
+}
+
+function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', (e) => {
+    if (!document.getElementById('quizSection').classList.contains('active')) return;
+
+    if (e.key === 'ArrowLeft') prevQuestion();
+    else if (e.key === 'ArrowRight') nextQuestion();
+    else if (e.key >= 'a' && e.key <= 'e') {
+        selectOption(e.key.toUpperCase());
+    } else if (e.key >= 'A' && e.key <= 'E') {
+        selectOption(e.key);
+    }
+});
+
+// Start
+init();
+</script>
+</body>
+</html>
